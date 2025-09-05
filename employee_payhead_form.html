@@ -1,0 +1,271 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block main %}
+<div class="main-content px-3 py-4" style="margin-left: 250px; min-height: 100vh;">
+  <div class="card shadow-lg border-0 rounded-3" style="max-width: 100%; height: calc(100vh - 100px); overflow-y: auto;">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+      <h4 class="mb-0">Employee Payhead & Appraisal Form</h4>
+    </div>
+    <div class="card-body">
+
+      <form method="post" action="">
+        {% csrf_token %}
+
+        {% if employee %}
+        <div class="mb-3">
+          <label class="form-label fw-bold">Employee</label>
+          <input type="text" class="form-control" 
+                 value="{{ employee.employee_firstname }} {{ employee.employee_lastname }}" readonly>
+          <input type="hidden" name="employee" value="{{ employee.id }}">
+        </div>
+        {% endif %}
+
+        <div class="row mb-3">
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Appraisal From</label>
+            <input type="date" name="appraisal_from" class="form-control" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-bold">Appraisal To</label>
+            <input type="date" name="appraisal_to" class="form-control" required>
+          </div>
+        </div>
+
+        <div id="payhead-container">
+          <!-- Default row -->
+          <div class="payhead-row card border rounded-3 shadow-sm p-3 mb-3 bg-light">
+            <div class="row g-3 align-items-end">
+              
+              <div class="col-md-2">
+                <label class="form-label">Addition Payhead</label>
+                <select name="addition_payhead_id[]" class="form-select searchable addition-payhead-select">
+                  <option value="">-- Select Addition Payhead --</option>
+                  {% for payhead in addition_payheads %}
+                    <option value="{{ payhead.payheadmaster_id }}">{{ payhead.payheadname }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="col-md-2">
+                <label class="form-label">Deduction Payhead</label>
+                <select name="deduction_payhead_id[]" class="form-select searchable deduction-payhead-select">
+                  <option value="">-- Select Deduction Payhead --</option>
+                  {% for payhead in deduction_payheads %}
+                    <option value="{{ payhead.payheadmaster_id }}">{{ payhead.payheadname }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="col-md-2">
+                <label class="form-label">Salary Type</label>
+                <select name="payhead_type[]" class="form-select searchable salary-type" required>
+                  <option value="">-- Select Type --</option>
+                  <option value="1">Fixed</option>
+                  <option value="0">No</option>
+                  <option value="2">Variable</option>
+                </select>
+              </div>
+
+              <div class="col-md-2 percentage-col d-none">
+                <label class="form-label">%</label>
+                <input type="number" name="percentage[]" class="form-control percentage" step="0.01">
+              </div>
+
+              <div class="col-md-2">
+                <label class="form-label">Amount</label>
+                <input type="number" name="amount[]" class="form-control amount" step="0.01" required>
+              </div>
+
+              <div class="col-md-1 d-flex align-items-end">
+                <button type="button" class="btn btn-danger remove-payhead-row">
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <template id="payhead-template">
+          <div class="payhead-row card border rounded-3 shadow-sm p-3 mb-3 bg-light" >
+            <div class="row g-3 align-items-end">
+              <div class="col-md-2">
+                <label class="form-label">Addition Payhead</label>
+                <select name="addition_payhead_id[]" class="form-select searchable addition-payhead-select">
+                  <option value="">-- Select Addition Payhead --</option>
+                  {% for payhead in addition_payheads %}
+                    <option value="{{ payhead.payheadmaster_id }}">{{ payhead.payheadname }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="col-md-2">
+                <label class="form-label">Deduction Payhead</label>
+                <select name="deduction_payhead_id[]" class="form-select searchable deduction-payhead-select">
+                  <option value="">-- Select Deduction Payhead --</option>
+                  {% for payhead in deduction_payheads %}
+                    <option value="{{ payhead.payheadmaster_id }}">{{ payhead.payheadname }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label">Salary Type</label>
+                <select name="payhead_type[]" class="form-select searchable salary-type" required>
+                  <option value="">-- Select Type --</option>
+                  <option value="1">Fixed</option>
+                  <option value="0">No</option>
+                  <option value="2">Variable</option>
+                </select>
+              </div>
+              <div class="col-md-2 percentage-col d-none">
+                <label class="form-label">%</label>
+                <input type="number" name="percentage[]" class="form-control percentage" step="0.01">
+              </div>
+              <div class="col-md-2">
+                <label class="form-label">Amount</label>
+                <input type="number" name="amount[]" class="form-control amount" step="0.01" required>
+              </div>
+              <div class="col-md-1 d-flex align-items-end">
+                <button type="button" class="btn btn-danger remove-payhead-row">
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </template>
+
+        <div class="mb-2">
+          <button type="button" class="btn btn-outline-primary" id="add-payhead">+ Add Payhead</button>
+        </div>
+
+        <div class="d-flex flex-column flex-md-row justify-content-between gap-2">
+          <a href="{% url 'add_employee' %}" class="btn btn-secondary">Back to Employee</a>
+          <button type="submit" class="btn btn-success">Save Payheads</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+
+<script src="{% static 'shared/js/masters.js' %}"></script>
+{% endblock %}
+ 
+{% block js %}
+
+<!-- jQuery -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<!-- Select2 -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+$(document).ready(function () {
+  const container = $("#payhead-container");
+  const template = $("#payhead-template")[0];
+
+  function applySelect2(scope) {
+    $(scope).find(".searchable").each(function () {
+      if (!$(this).hasClass("select2-hidden-accessible")) {
+        $(this).select2({
+          width: "100%",
+          placeholder: "Select option",
+          allowClear: true
+        });
+      }
+    });
+  }
+
+  // Prevent duplicate Payhead selection
+  function refreshPayheadOptions() {
+    let selectedValues = $(".payhead-select").map(function () {
+      return $(this).val();
+    }).get();
+
+    $(".payhead-select").each(function () {
+      let current = $(this).val();
+      $(this).find("option").prop("disabled", false); // reset all
+      selectedValues.forEach(val => {
+        if (val && val !== current) {
+          $(this).find("option[value='" + val + "']").prop("disabled", true);
+        }
+      });
+    });
+  }
+
+  // Apply Select2 to default row
+  applySelect2(container);
+
+  // Add new row
+  $("#add-payhead").on("click", function () {
+    let newRow = $(template.content.cloneNode(true));
+    container.append(newRow);
+    applySelect2(container.children().last());
+    refreshPayheadOptions();
+  });
+
+  // Remove row
+  container.on("click", ".remove-payhead-row", function () {
+    if (container.children(".payhead-row").length > 1) {
+      $(this).closest(".payhead-row").remove();
+      refreshPayheadOptions();
+    }
+  });
+
+  // On payhead change -> refresh options
+  container.on("change", ".payhead-select", function () {
+    refreshPayheadOptions();
+  });
+
+  // Handle salary type change
+  container.on("change select2:select select2:clear", ".salary-type", function () {
+    const row = $(this).closest(".payhead-row");
+    const percCol = row.find(".percentage-col");
+    const percInput = row.find(".percentage");
+    const amountInput = row.find(".amount");
+
+    if ($(this).val() === "2") { // Variable
+      percCol.removeClass("d-none");
+      percInput.on("input", function () {
+        const perc = parseFloat($(this).val()) || 0;
+        const basic = parseFloat($('input[name="amount[]"]').first().val()) || 0;
+        amountInput.val(((basic * perc) / 100).toFixed(2));
+      });
+    } else {
+      percCol.addClass("d-none");
+      percInput.val("");
+    }
+  });
+
+  // Initial call to disable already selected (if any prefilled)
+  refreshPayheadOptions();
+});
+</script>
+
+<script src="{% static 'js/Master.js' %}"></script>
+<script src="{% static 'js/popper.min.js' %}"></script>
+<script src="{% static 'js/moment.min.js' %}"></script>
+<script src="{% static 'js/bootstrap.min.js' %}"></script>
+<script src="{% static 'js/simplebar.min.js' %}"></script>
+<script src="{% static 'js/daterangepicker.js' %}"></script>
+<script src="{% static 'js/jquery.stickOnScroll.js' %}"></script>
+<script src="{% static 'js/tinycolor-min.js' %}"></script>
+<script src="{% static 'js/config.js' %}"></script>
+<script src="{% static 'js/jquery.dataTables.min.js' %}"></script>
+<script src="{% static 'js/dataTables.bootstrap4.min.js' %}"></script>
+ 
+<script>
+  $(document).ready(function() {
+    $('#dataTable-1').DataTable({
+      autoWidth: true,
+      "lengthMenu": [
+        [16, 32, 64, -1],
+        [16, 32, 64, "All"]
+      ]
+    });
+  });
+</script>
+ 
+<script src="{% static 'js/apps.js' %}"></script>
+
+
+{% endblock %}

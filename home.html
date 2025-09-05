@@ -1,0 +1,259 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block main %}
+<style>
+  /* Your existing styles here */
+  .top-bar { padding: 1rem 2rem; font-weight: bold; font-size: 1.3rem; }
+  .welcome-text { text-align: center; font-size: 1.6rem; font-weight: bold; color: #222; margin: 2rem 0 1.5rem; }
+  .dashboard-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 30px; padding: 2rem 3rem 4rem; }
+  .dashboard-card { width: 160px; height: 160px; background-color: white; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.07); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transition: transform 0.2s; text-decoration: none; cursor: pointer; }
+  .dashboard-card:hover { transform: translateY(-5px); box-shadow: 0 6px 18px rgba(0,0,0,0.12); }
+  .dashboard-card img { height: 48px; margin-bottom: 10px; }
+  .dashboard-card span { font-size: 14px; color: #333; font-weight: 500; }
+  .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); }
+  .modal-content { margin: 5% auto; padding: 25px 30px; border-radius: 15px; width: 90%; max-width: 600px; position: relative; box-shadow: 0 8px 30px rgba(0,0,0,0.2); }
+  .close-btn { position: absolute; top: 15px; right: 25px; font-size: 28px; font-weight: bold; color: #888; cursor: pointer; }
+  .close-btn:hover { color: #000; }
+  .task-modal-header { text-align: center; font-size: 22px; font-weight: bold; margin-bottom: 15px; color: #0d6efd; }
+  .task-list { max-height: 300px; overflow-y: auto; padding-left: 10px; margin-top: 10px; }
+  .task-item { background-color: #f1f5ff; border-left: 5px solid #0d6efd; margin-bottom: 12px; padding: 12px 18px; border-radius: 8px; font-size: 15px; list-style: none; position: relative; box-shadow: 0 2px 6px rgba(0,0,0,0.05); color: #222; }
+  .task-item .task-close { position: absolute; top: 10px; right: 15px; font-size: 20px; color: #999; cursor: pointer; }
+  .task-item .task-close:hover { color: #d00; }
+  .view-all-btn { text-align: center; margin-top: 20px; }
+  .view-all-btn a { background-color: #0d6efd; color: white; padding: 10px 20px; font-weight: bold; border-radius: 8px; text-decoration: none; transition: background-color 0.3s ease; }
+  .view-all-btn a:hover { background-color: #084dcc; }
+</style>
+
+<main role="main" class="main-content">
+  <div class="container-fluid">
+    <div class="row justify-content-center">
+      <div class="col-12">
+        <h2 class="text-center fw-bold mb-4">Employee Dashboard</h2>
+          {% if birthday_messages_for_all %}
+            <div class="birthday-messages">
+                <h3>Birthday Wishes:</h3>
+                <ul>
+                    {% for message in birthday_messages_for_all %}
+                        <li>
+                            {{ message }}
+                            <!-- Send Wish Button for Each Employee with their employee_code -->
+                            <button class="send-wish-btn" onclick="sendWish('{{ emp.employee_code }}')">Send Wish</button>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+          {% endif %}
+
+
+          {% if anniversary_messages_for_all %}
+            <div class="anniversary-messages">
+              <h3>Anniversary Wishes:</h3>
+              <ul>
+                {% for message in anniversary_messages_for_all %}
+                  <li>
+                    {{ message }}
+                    <!-- Send Wish Button for Each Employee with their employee_code -->
+                    <button class="send-wish-btn" onclick="sendWish('{{ emp.employee_code }}', '{{ emp.employee_firstname }}')">Send Wish</button>
+                  </li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+
+
+
+        <div class="dashboard-grid">
+          {% for item in dashboard_items %}
+            <div class="dashboard-card" onclick="
+              {% if item.name == 'My Profile' %}
+                openProfileModal()
+              {% elif item.name == 'Calendar' %}
+                openCalendarModal()
+              {% elif item.name == 'Support' %}
+                openSupportModal()
+              {% else %}
+                window.location.href='{{ item.url }}'
+              {% endif %}
+            ">
+              <img src="{% static item.icon %}" alt="{{ item.name }}">
+              <span>{{ item.name }}</span>
+            </div>
+          {% endfor %}
+        </div>
+
+        <!-- Modals -->
+        <div id="profileModal" class="modal">
+          <div class="modal-content">
+            <span class="close-btn" onclick="closeProfileModal()">&times;</span>
+            <div style="text-align: center; padding-top: 10px;">
+              <img id="previewImage" src="{% if global_profile_photo %}data:image/jpeg;base64,{{ global_profile_photo }}{% else %}{% static 'assets/images/default-profile.jpg' %}{% endif %}" alt="Profile" class="rounded-circle" style="width: 80px; height: 80px; object-fit: cover;">
+              <h5 style="margin-top: 10px;">{{ employee.employee_firstname }} {{ employee.employee_middlename }} {{ employee.employee_lastname }}</h5>
+            </div>
+            <hr>
+            <div style="padding: 10px 20px;">
+              <p><strong>Email ID</strong>: {{ employee.employee_email }}</p>
+              <p><strong>Employee ID</strong>: {{ employee.employee_code }}</p>
+              <p><strong>Phone Number</strong>: {{ employee.employee_mobile }}</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Calendar Modal -->
+        <div id="calendarModal" class="modal">
+          <div class="modal-content">
+            <span class="close-btn" onclick="closeCalendarModal()">&times;</span>
+            <h4 style="text-align:center;">📅 Calendar Feature Coming Soon!</h4>
+            <p style="text-align:center;">This section will show your upcoming holidays, events, and meetings.</p>
+          </div>
+        </div>
+
+        <!-- Support Modal -->
+        <div id="supportModal" class="modal">
+          <div class="modal-content">
+            <span class="close-btn" onclick="closeSupportModal()">&times;</span>
+            <h4 style="text-align:center;">Need Help?</h4>
+            <p style="text-align:center;">📧 Email: <a href="mailto:sanpurnam@outlook.com">sanpurnam@outlook.com</a></p>
+            <p style="text-align:center;">📞 Call: <a href="tel:7744945717">7744945717</a></p>
+            <p style="text-align:center; margin-top: 10px;">We are here to assist you with any issues you face on this portal.</p>
+          </div>
+        </div>
+
+        <!-- Task Modal -->
+        <div id="taskModal" class="modal">
+          <div class="modal-content">
+            <span class="close-btn" onclick="document.getElementById('taskModal').style.display='none'">&times;</span>
+            <div class="task-modal-header">📝 Your Assigned Tasks</div>
+            {% if tasks %}
+              <ul class="task-list" id="taskList">
+                {% for task in tasks|dictsortreversed:"deadline_date" %}
+                  <li class="task-item" id="task-{{ task.id }}">
+                    <span class="task-close" onclick="dismissTask({{ task.id }})">&times;</span>
+                    <strong>Task:</strong> {{ task.task_description }}<br>
+                    {% if task.status %}
+                      <small>Status: <b style="color: #0d6efd;">{{ task.status }}</b></small><br>
+                    {% endif %}
+                    {% if task.deadline_date %}
+                      <small>Deadline: {{ task.deadline_date|date:"d M Y H:i" }}</small>
+                    {% endif %}
+                  </li>
+                {% endfor %}
+              </ul>
+              <div class="view-all-btn">
+                <a href="/taskmanager/">View All Tasks</a>
+              </div>
+            {% else %}
+              <p style="text-align:center;">No tasks assigned to you.</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Birthday Modal -->
+        <div id="birthdayModal" class="modal">
+          <div class="modal-content">
+            <span class="close-btn" onclick="document.getElementById('birthdayModal').style.display='none'">&times;</span>
+            <h4 style="text-align:center;">🎉 {{ birthday_message }}</h4>
+          </div>
+        </div>
+
+        <!-- Anniversary Modal -->
+        <div id="anniversaryModal" class="modal">
+          <div class="modal-content">
+            <span class="close-btn" onclick="document.getElementById('anniversaryModal').style.display='none'">&times;</span>
+            <h4 style="text-align:center;">🎉 {{ anniversary_message }}</h4>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  window.onload = function() {
+    {% if birthday_message %}
+      document.getElementById("birthdayModal").style.display = "block";
+    {% endif %}
+    {% if anniversary_message %}
+      document.getElementById("anniversaryModal").style.display = "block";
+    {% endif %}
+    {% if show_task_popup %}
+      document.getElementById("taskModal").style.display = "block";
+    {% endif %}
+
+    window.onclick = function(event) {
+      ['profileModal', 'calendarModal', 'supportModal', 'taskModal', 'birthdayModal', 'anniversaryModal'].forEach(id => {
+        const modal = document.getElementById(id);
+        if (event.target === modal) modal.style.display = "none";
+      });
+    };
+  };
+</script>
+
+<script>
+  function sendWish(employee_code, employee_firstname) {
+    const from_emp = '{{ request.session.EmployeeCode }}'; // The logged-in employee
+    const message = `🎉 Happy Birthday, ${employee_firstname}! 🎂\n\nWishing you a day filled with love, laughter, and happiness. May this year bring you success, growth, and all the joy you deserve. Enjoy your special day to the fullest! 🎉🎈`; // Dynamic message
+
+    $.ajax({
+      url: "{% url 'send_wish' %}",  // Django URL
+      type: "POST",
+      data: {
+        'employee_code': employee_code,  // Send the employee whose birthday it is
+        'from_emp': from_emp,  // Sender's code
+        'message': message,  // Custom message
+        'csrfmiddlewaretoken': '{{ csrf_token }}'  // CSRF token for security
+      },
+      success: function(response) {
+        alert('Wish sent successfully!');
+      },
+      error: function(response) {
+        alert('Failed to send the wish!');
+      }
+    });
+  }
+
+</script>
+
+</script>
+<script src="{% static 'js/gauge.min.js' %}"></script>
+<script src="{% static 'js/jquery.sparkline.min.js' %}"></script>
+<script src="{% static 'js/apexcharts.min.js' %}"></script>
+<script src="{% static 'js/apexcharts.custom.js' %}"></script>
+<script src="{% static 'js/jquery.mask.min.js' %}"></script>
+<script src="{% static 'js/select2.min.js' %}"></script>
+<script src="{% static 'js/jquery.steps.min.js' %}"></script>
+<script src="{% static 'js/jquery.validate.min.js' %}"></script>
+<script src="{% static 'js/jquery.timepicker.js' %}"></script>
+<script src="{% static 'js/dropzone.min.js' %}"></script>
+<script src="{% static 'js/uppy.min.js' %}"></script>
+<script src="{% static 'js/quill.min.js' %}"></script>
+<script src="{% static 'js/Master.js' %}"></script>
+<script src="{% static 'js/popper.min.js' %}"></script>
+<script src="{% static 'js/moment.min.js' %}"></script>
+<script src="{% static 'js/bootstrap.min.js' %}"></script>
+<script src="{% static 'js/simplebar.min.js' %}"></script>
+<script src="{% static 'js/daterangepicker.js' %}"></script>
+<script src="{% static 'js/jquery.stickOnScroll.js' %}"></script>
+<script src="{% static 'js/tinycolor-min.js' %}"></script>
+<script src="{% static 'js/config.js' %}"></script>
+<script src="{% static 'js/jquery.dataTables.min.js' %}"></script>
+<script src="{% static 'js/dataTables.bootstrap4.min.js' %}"></script>
+
+<script>
+  $(document).ready(function() {
+    $('#dataTable-1').DataTable({
+      autoWidth: true,
+      "lengthMenu": [
+        [16, 32, 64, -1],
+        [16, 32, 64, "All"]
+      ]
+    });
+  });
+</script>
+
+<script src="{% static 'js/apps.js' %}"></script>
+
+
+<script src="{% static 'js/Master.js' %}"></script>
+
+{% endblock %}

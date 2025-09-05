@@ -1,0 +1,249 @@
+{% extends 'base.html' %}
+
+{% block main %}
+{% load static %}
+
+<style>
+    .scrollable-purple {
+        max-height: 400px;
+        overflow-y: scroll;
+    }
+
+    .scrollable-orange {
+        max-height: 400px;
+        overflow-y: scroll;
+    }
+    .bg-purple {
+        background-color: #9c27b0; /* Purple color */
+    }
+    .bg-orange {
+        background-color: #ff5722; /* Purple color */
+    }
+
+</style>
+
+<main role="main" class="main-content" id="tableContainer">
+    <div class="container-fluid">
+        <!-- Section for Graphs (Sales, Email, Tasks) -->
+        <div class="row justify-content-center">
+            <!-- Sales Graph -->
+            <div class="col-md-4">
+                <div class="card shadow-lg">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="card-title">Daily Sales</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="salesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Email Subscriptions Graph -->
+            <div class="col-md-4">
+                <div class="card shadow-lg">
+                    <div class="card-header bg-warning text-white">
+                        <h5 class="card-title">Email Subscriptions</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="emailChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Completed Tasks Graph -->
+            <div class="col-md-4">
+                <div class="card shadow-lg">
+                    <div class="card-header bg-danger text-white">
+                        <h5 class="card-title">Completed Tasks</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="tasksChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section for Employee Salary Details and Employee Monthly Reports side by side -->
+        <div class="row">
+            <!-- Employee Salary Details -->
+            <div class="col-md-6">
+                <div class="card shadow-lg">
+                    <div class="card-header bg-purple text-white">
+                        <h5 class="card-title text-white" style="background-color: #9c27b0;">Employee Salary Details</h5>
+
+                    </div>
+                    <div class="card-body scrollable-purple">
+                        <table id="salaryTable" class="table table-striped table-bordered">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>Employee Name</th>
+                                    <th>Month</th>
+                                    <th>Year</th>
+                                    <th>Payhead Master ID</th>
+                                    <th>Actual Amount</th>
+                                    <th>Per Day</th>
+                                    <th>Expected Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for salary in salary_details %}
+                                <tr>
+                                    <td>
+                                        {% for e in employee %}
+                                        {% if e.employee_code == salary.employee_code %}
+                                            {{ e.employee_firstname }} {{ e.employee_lastname }}
+                                        {% endif %}
+                                        {% endfor %}
+                                    </td>
+                                    <td>
+                                        {% for m in months %}
+                                        {% if m.month_id == salary.month %}
+                                            {{ m.month_name }}
+                                        {% endif %}
+                                        {% endfor %}
+                                    </td>
+                                    <td>{{ salary.year }}</td>
+                                    <td>
+                                        {% for pay in payheads %}
+                                            {% if pay.payheadmaster_id|stringformat:"s" == salary.payheadmaster_id|stringformat:"s" %}
+                                                {{ pay.payheadname }}
+                                            {% endif %}
+                                        {% endfor %}
+                                    </td>
+                                    <td>{{ salary.actual_amount }}</td>
+                                    <td>{{ salary.per_day }}</td>
+                                    <td>{{ salary.expected_amount }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Employee Monthly Reports -->
+            <div class="col-md-6">
+                <div class="card shadow-lg">
+                    <div class="card-header bg-orange text-white">
+                        <h5 class="card-title text-white" style="background-color: #ff5722;">Employee Monthly Reports</h5>
+                    </div>
+                    <div class="card-body scrollable-orange">
+                        <table id="reportTable" class="table table-striped table-bordered">
+                            <thead class="bg-light">
+                                <tr>
+                                    <th>Employee Name</th>
+                                    <th>Month</th>
+                                    <th>Year</th>
+                                    <th>Approved Attendance</th>
+                                    <th>Holidays Count</th>
+                                    <th>Weekly Off Count</th>
+                                    <th>Total Attended Days</th>
+                                    <th>Total Leaves</th>
+                                    <th>Pending Leaves</th>
+                                    <th>Approved Leaves</th>
+                                    <th>Rejected Leaves</th>
+                                    <th>Total Working Days</th>
+                                    <th>Overtime Hours</th>
+                                    <th>Monthly Standard Salary</th>
+                                    <th>Yearly Package</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for report in monthly_reports %}
+                                <tr>
+                                    <td>
+                                        {% for e in employee %}
+                                        {% if e.employee_code == report.employee_code %}
+                                            {{ e.employee_firstname }} {{ e.employee_lastname }}
+                                        {% endif %}
+                                        {% endfor %}
+                                    </td>
+                                    <td>
+                                        {% for m in months %}
+                                        {% if m.month_id == report.month %}
+                                            {{ m.month_name }}
+                                        {% endif %}
+                                        {% endfor %}
+                                    </td>
+                                    <td>{{ report.year }}</td>
+                                    <td>{{ report.approved_attendance }}</td>
+                                    <td>{{ report.holidays_count }}</td>
+                                    <td>{{ report.weekly_off_count }}</td>
+                                    <td>{{ report.total_attended_days }}</td>
+                                    <td>{{ report.total_leaves }}</td>
+                                    <td>{{ report.pending_leaves }}</td>
+                                    <td>{{ report.approved_leaves }}</td>
+                                    <td>{{ report.rejected_leaves }}</td>
+                                    <td>{{ report.total_working_days }}</td>
+                                    <td>{{ report.overtime_hours }}</td>
+                                    <td>{{ report.monthly_standard_salary }}</td>
+                                    <td>{{ report.yearly_package }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+{% endblock %}
+
+{% block js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Sales Chart Data
+    var salesData = {
+        labels: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+        datasets: [{
+            label: 'Daily Sales',
+            data: [10, 20, 30, 40, 50, 60, 70],
+            fill: false,
+            borderColor: 'green',
+            tension: 0.1
+        }]
+    };
+
+    // Email Subscriptions Chart Data
+    var emailData = {
+        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+        datasets: [{
+            label: 'Email Subscriptions',
+            data: [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100, 1200],
+            fill: false,
+            borderColor: 'orange',
+            tension: 0.1
+        }]
+    };
+
+    // Completed Tasks Chart Data
+    var tasksData = {
+        labels: ['12p', '1p', '2p', '3p', '4p', '5p', '6p', '7p'],
+        datasets: [{
+            label: 'Completed Tasks',
+            data: [60, 50, 40, 30, 20, 10, 5, 2],
+            fill: false,
+            borderColor: 'red',
+            tension: 0.1
+        }]
+    };
+
+    // Creating the charts
+    var salesChart = new Chart(document.getElementById('salesChart'), {
+        type: 'line',
+        data: salesData
+    });
+
+    var emailChart = new Chart(document.getElementById('emailChart'), {
+        type: 'line',
+        data: emailData
+    });
+
+    var tasksChart = new Chart(document.getElementById('tasksChart'), {
+        type: 'line',
+        data: tasksData
+    });
+</script>
+{% endblock %}

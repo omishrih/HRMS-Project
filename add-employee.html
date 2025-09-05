@@ -1,0 +1,272 @@
+{% extends 'base.html' %}
+{% block main %}
+{% load static %}
+ 
+<main role="main" class="main-content" id="tableContainer">
+    <div class="container-fluid">
+                <div class="row justify-content-center">
+                    <div class="col-12">
+                    <h5 class="mb-2 page-title">Add Your Employee</h5>
+                    <div class="row my-4">
+                        <div class="col-md-12">
+                            <div class="card shadow">
+                                <div class="card-body">
+                                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                        <button class="btn btn-primary" id="addNewBtn" data-bs-toggle="modal" data-bs-target="#modules" 
+                                        style="display: inline-block; margin-right: 10px;">
+                                            <i class="bi bi-plus"></i><span>Add new</span>
+                                        </button>
+    
+                                        <button class="btn btn-warning" id="editBtn"  
+                                        style="display: inline-block; margin-right: 10px; display: none;">
+                                            Edit
+                                        </button>
+                                        
+                                    </div>
+                                    <br>
+                                
+ 
+                    <!--============================================== table start ============================================================-->
+                    <table class="table datatables" id="dataTable-1">
+                                    <thead>
+                                        <tr>
+                                            <th></th>
+                                            <th>First Name</th>
+                                            <th>Last Name</th>
+                                            <th>Mobile</th>
+                                            <th>Email</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for emp in employees %}
+                                        <tr>
+                                            <td>
+                                                <div class="form-check">
+                                                    <input class="form-check-input checkbox" type="checkbox" name="employee"
+                                                        value="{{ emp.employee_code }}" onchange="toggleButtons()">
+                                                </div>
+                                            </td>
+                                            <td>{{ emp.employee_firstname }}</td>
+                                            <td>{{ emp.employee_lastname }}</td>
+                                            <td>{{ emp.employee_mobile }}</td>
+                                            <td>{{ emp.employee_email }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+</main>
+<!--============================================== form start ============================================================-->
+<!-- ========================== FORM CONTAINER ========================== -->
+<main role="main" class="main-content" id="formContainer" style="display: none;">
+    <div class="container-fluid">
+        <div class="row justify-content-center">
+            <div class="col-12">
+                <h2 class="page-title">Add New Employee</h2>
+                <div class="card shadow mb-4">
+                    <div class="card-header">
+                        <strong class="card-title">Employee Form</strong>
+                    </div>
+                    <div class="card-body">
+                        <form method="post" class="needs-validation">
+                            {% csrf_token %}
+                            <div class="modal-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                        <label>First Name</label>
+                                        <input type="text" name="employee_firstname" class="form-control" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                        <label>Middle Name</label>
+                                        <input type="text" name="employee_middlename" class="form-control">
+                                        </div>
+                                    </div>
+                                    
+                                </div>
+
+                                <div class="row">
+
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                        <label>Last Name</label>
+                                        <input type="text" name="employee_lastname" class="form-control" required>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                        <label>Mobile</label>
+                                        <input type="text" name="employee_mobile" class="form-control" required>
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <label>Email</label>
+                                        <input type="email" name="employee_email" class="form-control" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label>User Type</label>
+                                        <select id="usertype_id" name="usertype_id" class="chosen-select form-control">
+                                            <option value="">Select User Type</option>
+                                            {% for usertype in usertypes %}
+                                            <option value="{{ usertype.usertype_id }}">{{ usertype.usertype_name }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="row mt-3">
+                                    <div class="col-md-6">
+                                        <label>Date of Birth</label>
+                                        <input type="date" name="employee_dob" class="form-control" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label>Joining Date</label>
+                                        <input type="date" name="employee_joiningdate" class="form-control" required>
+                                    </div>
+                                </div>
+
+                                <div class="row mt-3">
+                                    <div class="col-md-6">
+                                        <label>Username</label>
+                                        <input type="text" name="username" class="form-control" required>
+                                    </div>
+                                </div>
+
+                                <div class="row mt-4">
+                                    <div class="col-12 d-flex justify-content-end">
+                                        <button type="submit" class="btn btn-primary">Save</button>
+                                        <button type="button" class="btn btn-danger ms-2" id="cancelBtn" style="margin-left: 10px;">Cancel</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>  
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+ 
+ 
+<script src="{% static 'shared/js/masters.js' %}"></script>
+{% endblock %}
+ 
+{% block js %}
+
+
+<script>
+    $(document).ready(function() {
+        $(".chosen-select").chosen({
+            width: "100%",
+            no_results_text: "No match found!"
+        });
+
+        setTimeout(() => {
+            $(".chosen-container-single .chosen-single").css({
+                "background-color": "transparent",
+                "color": "#ffffff",
+                "height": $(".form-control").outerHeight() + "px", /* Match height */
+            
+            });
+        }, 500);
+    });
+</script>
+ 
+<script src="{% static 'js/Master.js' %}"></script>
+<script src="{% static 'js/popper.min.js' %}"></script>
+<script src="{% static 'js/moment.min.js' %}"></script>
+<script src="{% static 'js/bootstrap.min.js' %}"></script>
+<script src="{% static 'js/simplebar.min.js' %}"></script>
+<script src="{% static 'js/daterangepicker.js' %}"></script>
+<script src="{% static 'js/jquery.stickOnScroll.js' %}"></script>
+<script src="{% static 'js/tinycolor-min.js' %}"></script>
+<script src="{% static 'js/config.js' %}"></script>
+<script src="{% static 'js/jquery.dataTables.min.js' %}"></script>
+<script src="{% static 'js/dataTables.bootstrap4.min.js' %}"></script>
+ 
+<script>
+  $(document).ready(function() {
+    $('#dataTable-1').DataTable({
+      autoWidth: true,
+      "lengthMenu": [
+        [16, 32, 64, -1],
+        [16, 32, 64, "All"]
+      ]
+    });
+  });
+</script>
+ 
+<script src="{% static 'js/apps.js' %}"></script>
+ 
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=UA-56159088-1"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+ 
+  function gtag() {
+    dataLayer.push(arguments);
+  }
+ 
+  gtag('js', new Date());
+  gtag('config', 'UA-56159088-1');
+</script>
+ 
+ 
+<script>
+    $(document).ready(function() {
+        $("#addNewBtn").click(function() {
+            $("#tableContainer").hide(); // Hide the table
+            $("#formContainer").show();  // Show the form
+        });
+   
+        $("#cancelBtn").click(function() {
+            $("#formContainer").hide();  // Hide the form
+            $("#tableContainer").show(); // Show the table
+        });
+    });
+</script>
+
+ 
+
+
+
+<script>
+    function toggleButtons() {
+        const selectedCheckboxes = document.querySelectorAll('.checkbox:checked'); // Get all selected checkboxes
+        const editBtn = document.getElementById("editBtn");
+
+        if (selectedCheckboxes.length === 1) {
+            editBtn.style.display = 'inline-block'; // Show button
+            editBtn.onclick = function () {
+                const selectedId = selectedCheckboxes[0].value;  // Get selected module ID
+                window.location.href = `/edit_employee/${selectedId}`; // Redirect to edit page
+                
+            };
+        } else {
+            editBtn.style.display = 'none'; // Hide button if zero or multiple are selected
+        }
+    }
+
+    // Attach event listeners to all checkboxes
+    document.querySelectorAll('.checkbox').forEach(checkbox => {
+        checkbox.addEventListener('change', toggleButtons);
+    });
+</script>
+
+
+
+{% endblock %}

@@ -1,0 +1,389 @@
+{% extends 'base.html' %}
+{% load static %}
+ 
+{% block main %}
+<main class="main-content bg-light p-4">
+  <div class="container-fluid">
+    <div class="row">
+ 
+      <!-- LEFT SIDEBAR -->
+      <div class="col-md-3">
+        <div class="card mb-3">
+          <div class="card-body ">
+            <div class="text-center">
+            <img src="{% if global_profile_photo %}data:image/jpeg;base64,{{ global_profile_photo }}{% endif %}"  
+              class="rounded-circle mb-2"
+              width="110" height="110"
+              alt="Employee Image">
+ 
+            <h5>{{ employee.employee_firstname }} {{ employee.employee_lastname }}</h5>
+            <p class="text-muted">{{ employee.designation_id.designation_name }}</p>
+            </div>
+            <hr>
+            <h6 class="text-start ">Professional Info</h6>
+            <p class="small mb-1"><strong>Email:</strong> {{ employee.employee_email }}</p>
+            <p class="small mb-1"><strong>Phone:</strong> {{ employee.employee_mobile }}</p>
+            <p class="small mb-1"><strong>Employee Code:</strong> {{ employee.employee_code }}</p>
+            <p class="small mb-1"><strong>Department:</strong> {{ employee.department_code.department_name }}</p>
+            <p class="small mb-1"><strong>Status:</strong> {{ employee.employee_status }}</p>
+            <p class="small mb-1"><strong>Join Date:</strong> {{ employee.employee_joiningdate }}</p>
+            <hr>
+            <h6 class="text-start">Other Info</h6>
+            <p class="small mb-1"><strong>DOB:</strong> {{ employee.employee_dob }}</p>
+            <p class="small mb-1"><strong>Gender:</strong> {{ employee.employee_gender }}</p>
+            <p class="small mb-1"><strong>Address:</strong> {{ employee.employee_address2 }}</p>
+            <hr>
+            <label class="form-check-label">Employee Self Service Portal</label>
+           
+          </div>
+        </div>
+      </div>
+ 
+      <!-- RIGHT CONTENT -->
+      <div class="col-md-9">
+ 
+        <!-- Attendance Overview -->
+        <div class="card mb-3">
+          <div class="card-body">
+            <h5>Employee Attendance</h5>
+            <p class="text-muted">Attendance for: <strong>{{ today|date:"j F, Y" }}</strong></p>
+            <hr>
+            <div class="row">
+              <div class="col-md-6">
+                <h6 class="mb-2">Attendance Calendar</h6>
+                <div id="attendanceCalendar"></div>
+                <div class="mt-2 border p-2 rounded">
+                  <span class="badge bg-success">In-time</span>
+                  <span class="badge bg-warning text-dark">Late</span>
+                  <span class="badge bg-danger">Absent</span>
+                  <span class="badge bg-info text-dark">Leave</span>
+                  <span class="badge bg-white">Weekend</span>
+                </div>
+              </div>
+             
+              <div class="col-md-6 text-end">
+             
+                <h6>Attendance Board</h6>
+                <p>Total Working Days: ({{ total_days }} working days)</p>
+                <p>
+                  Present: {{ present_days }} |
+                  Late: {{ late_days }} |
+                  Absent: {{ absent_days }}
+                </p>
+ 
+                <hr>
+                  <!-- Chart Canvas with Smaller Size -->
+                <div class="d-flex justify-content-center mt-2">
+                  <canvas id="attendancePieChart" style="max-width: 160px; max-height: 160px;"></canvas>
+                </div>
+ 
+                <hr>
+ 
+                  <div class="mt-2 border p-2 rounded text-center">
+                    <h5 class="summary-title" >Current Shift</h5>
+                    {% if shift %}
+                      <p><strong>Shift:</strong> {{ shift.workshift_name }}</p>
+                      <p><strong>Time:</strong> {{ shift.workshift_starttime }} - {{ shift.workshift_endtime }}</p>
+                    {% else %}
+                      <p>No shift data available.</p>
+                    {% endif %}
+                  </div>
+              </div>
+            </div>
+          </div>
+        </div>
+ 
+        <!-- Daily Attendance Table -->
+        
+ 
+      </div>
+    <div class="col-12">
+
+  
+      <div class="card mb-3">
+          <div class="card-body">
+            <h6>Daily Attendance</h6>
+            <table class="table table-bordered table-sm">
+              <thead class="table-light">
+                <tr><th>Date</th>
+                  <th>Clock In</th>
+                  <th>Clock Out</th>
+                  <th>Status</th>
+               </tr>
+              </thead>
+              <tbody>
+                {% for log in attendance_all %}
+                <tr class="{% if forloop.counter > 6 %}extra-row d-none{% endif %}">
+                  <td>{{ log.date }}</td>
+                  <td>{{ log.in_time }}</td>
+                  <td>{{ log.out_time }}</td>
+                  <td>{{ log.remarks }}</td>
+                 
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            {% if attendance_all|length > 6 %}
+            <div class="text-center mt-2">
+              <button id="viewMoreBtn" class="btn btn-sm btn-outline-primary" onclick="toggleRows()">View More</button>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+ 
+        <!-- Leave Balance -->
+        <div class="card mb-3">
+          <div class="card-body">
+            <h6>Leave Balance</h6>
+            <table class="table table-bordered">
+              <thead class="table-light">
+                <tr><th>Leave Type</th>
+                  <th>Total Leave</th>
+                  <th>Remaining</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in leave_summary %}
+                <tr>
+                  <td>{{ item.leavecategory_name }}</td>
+                  <td>{{ item.total_leaves }}</td>
+                  <td>{{ item.remaining }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            <button class="btn btn-sm btn-warning mt-2" onclick="openApplicationsModal()">View Applications</button>
+          </div>
+        </div>
+ 
+        <!-- Applications Modal -->
+        <div id="applicationsModal" class="modal">
+          <div class="modal-content">
+            <span class="close-btn" onclick="closeApplicationsModal()">&times;</span>
+            <h5 class="text-center">Leave Applications</h5><hr>
+            {% for app in leave %}
+            <div class="mb-3 border rounded p-3">
+              <p><strong>From:</strong> {{ app.fromdate }} - <strong>To:</strong> {{ app.todate }}</p>
+              <p><strong>Days:</strong> {{ app.total_days }}</p>
+              <p><strong>Type:</strong>
+                {% for cat in leavecategory %}
+                  {% if cat.leavecategory_id == app.leavecategory_id %}
+                    {{ cat.leavecategory_name }}
+                  {% endif %}
+                {% endfor %}
+              </p>
+              <p><strong>Reason:</strong> {{ app.reason }}</p>
+              <p><strong>Status:</strong>
+                <span class="badge
+                  {% if app.status == 'Approved' %}bg-success
+                  {% elif app.status == 'Pending' %}bg-warning text-dark
+                  {% else %}bg-danger{% endif %}">{{ app.status }}</span>
+              </p>
+            </div>
+            {% empty %}
+              <p>No leave applications found.</p>
+            {% endfor %}
+          </div>
+        </div>
+ 
+        <!-- Overtime Chart -->
+        <div class="card">
+          <div class="card-body">
+            <h6>Last 6 Months Overtime</h6>
+            <canvas id="histogramChart" height="200"></canvas>
+          </div>
+        </div>
+    </div>
+    </div>
+  </div>
+</main>
+ 
+ 
+<style>
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 1050;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  background-color: rgba(0, 0, 0, 0.5);
+}
+.modal-content {
+  background: white;
+  margin: 10% auto;
+  padding: 20px;
+  border-radius: 10px;
+  max-width: 600px;
+}
+.close-btn {
+  float: right;
+  font-size: 24px;
+  cursor: pointer;
+}
+</style>
+{% endblock %}
+ 
+{% block js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+<script>
+  const ctx = document.getElementById('attendancePieChart').getContext('2d');
+  const attendancePieChart = new Chart(ctx, {
+    type: 'pie',
+    data: {
+      labels: ['Present', 'Late', 'Absent'],
+      datasets: [{
+        data: [{{ present_days }}, {{ late_days }}, {{ absent_days }}],
+        backgroundColor: ['#28a745', '#ffc107', '#dc3545'],
+        borderColor: '#ffffff',
+        borderWidth: 1  // ✅ FIXED
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: {
+          position: 'bottom'
+        },
+        title: {
+          display: true,
+          text: 'Attendance Distribution'
+        }
+      }
+    }
+  });
+</script>
+ 
+ 
+<script>
+  // Histogram Chart
+  new Chart(document.getElementById('histogramChart'), {
+    type: 'bar',
+    data: {
+      labels: {{ overtime_labels|safe }},
+      datasets: [{
+        label: 'Overtime (hrs)',
+        data: {{ overtime_data|safe }},
+        backgroundColor: 'rgba(0, 123, 255, 0.7)'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        title: {
+          display: true,
+          text: 'Overtime Hours - Last 6 Months'
+        },
+        legend: { display: false }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          title: { display: true, text: 'Hours' }
+        }
+      }
+    }
+  });
+ 
+  // FullCalendar
+  document.addEventListener('DOMContentLoaded', function () {
+    var calendar = new FullCalendar.Calendar(document.getElementById('attendanceCalendar'), {
+      initialView: 'dayGridMonth',
+      height: 350,
+      width:100,
+      events: {{ attendance_events|safe }}
+    });
+    calendar.render();
+  });
+ 
+  function toggleRows() {
+    const rows = document.querySelectorAll('.extra-row');
+    const btn = document.getElementById('viewMoreBtn');
+    const isHidden = rows[0]?.classList.contains('d-none');
+    rows.forEach(row => row.classList.toggle('d-none'));
+    btn.innerText = isHidden ? 'View Less' : 'View More';
+  }
+ 
+  function openApplicationsModal() {
+    document.getElementById("applicationsModal").style.display = "block";
+  }
+  function closeApplicationsModal() {
+    document.getElementById("applicationsModal").style.display = "none";
+  }
+  window.onclick = function (event) {
+    if (event.target.id === "applicationsModal") closeApplicationsModal();
+  }
+</script>
+ 
+ 
+<!-- Scripts -->
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/select2/4.0.13/js/select2.min.js"></script>
+ 
+ 
+<script>
+    // ✅ Disable DataTable error popups
+    $.fn.dataTable.ext.errMode = 'none';
+    function filter() {
+        document.getElementById("filterForm").submit();
+    }
+    // ✅ Wait for DOM to fully load
+    document.addEventListener("DOMContentLoaded", function () {
+        // ✅ Check if already initialized and destroy it before re-initializing
+        const tableId = '#dataTable-1';
+        if ($.fn.DataTable.isDataTable(tableId)) {
+            $(tableId).DataTable().clear().destroy();
+        }
+ 
+        // ✅ Now initialize safely
+        $(tableId).DataTable({
+            autoWidth: true,
+            "lengthMenu": [
+                [16, 32, 64, -1],
+                [16, 32, 64, "All"]
+            ]
+        });
+ 
+        // ✅ Select2 / Chosen
+        $(".chosen-select").chosen({
+            width: "100%",
+            no_results_text: "No match found!"
+        });
+ 
+        setTimeout(() => {
+            $(".chosen-container-single .chosen-single").css({
+                "background-color": "transparent",
+                "color": "#ffffff",
+                "height": $(".form-control").outerHeight() + "px"
+            });
+        }, 500);
+    });
+</script>
+ 
+ 
+ 
+<script src="{% static 'js/popper.min.js' %}"></script>
+<script src="{% static 'js/bootstrap.min.js' %}"></script>
+<script src="{% static 'js/moment.min.js' %}"></script>
+<script src="{% static 'js/simplebar.min.js' %}"></script>
+<script src="{% static 'js/daterangepicker.js' %}"></script>
+<script src="{% static 'js/jquery.stickOnScroll.js' %}"></script>
+<script src="{% static 'js/tinycolor-min.js' %}"></script>
+<script src="{% static 'js/config.js' %}"></script>
+<script src="{% static 'js/jquery.dataTables.min.js' %}"></script>
+<script src="{% static 'js/dataTables.bootstrap4.min.js' %}"></script>
+<script src="{% static 'js/apps.js' %}"></script>
+<script src="{% static 'shared/js/masters.js' %}"></script>
+ 
+ 
+ 
+<!--============================================== section end ============================================================-->
+ 
+ 
+ 
+{% endblock %}
+ 
+
